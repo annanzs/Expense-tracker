@@ -1,0 +1,45 @@
+plugins { id 'java' }
+
+repositories { mavenCentral() }
+def platforms = ['mac-aarch64', 'mac', 'win', 'linux']
+platforms.each { configurations.create("fx_$it") }
+dependencies {
+    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+    implementation 'org.apache.logging.log4j:log4j-core:2.24.3'
+    implementation 'org.apache.logging.log4j:log4j-api:2.24.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    platforms.each { os ->
+        ['base','graphics','controls'].each { mod ->
+            add("fx_$os","org.openjfx:javafx-${mod}:17.0.16:$os") {
+                transitive = false
+            }
+        }
+    }
+}
+configurations.compileOnly.extendsFrom(configurations.fx_win)
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+test { useJUnitPlatform() }
+javadoc {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.memberLevel = JavadocMemberLevel.PRIVATE
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+jar {
+    manifest.attributes('Main-Class':'expenses.Main', 'Multi-Release':'true')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from { configurations.runtimeClasspath.collect { zipTree(it) } }
+    exclude 'META-INF/*.SF','META-INF/*.RSA','META-INF/*.DSA',
+            'module-info.class','META-INF/versions/*/module-info.class'
+}
+tasks.register('fxLibs', Sync) {
+    into layout.buildDirectory.dir('fx')
+    platforms.each { os ->
+        from(configurations["fx_$os"]) { into os }
+    }
+}
+build.dependsOn javadoc, fxLibs

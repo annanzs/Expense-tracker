@@ -1,0 +1,11 @@
+.gradle/
+build/
+logs/
+expenses.csv
+/*.xlsx
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!expense-tracker.jar
+!fx/**/*.jar
+.idea/
+.DS_Store
